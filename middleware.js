@@ -61,5 +61,9 @@ export default async function middleware(request) {
 }
 
 export const config = {
-  matcher: ['/', '/((?!api|_next/static|_vercel|favicon.ico).*)'],
+  // 只对 HTML 页面跑 middleware（注入 PASSWORD 哈希）。
+  // 静态资源（/css、/js、/libs、/image、manifest.json 等）不走 middleware，
+  // 由 Vercel 直接按静态文件 serving；否则会被 middleware 拦截而 404，
+  // 页面就没样式、JS 也加载不出来。
+  matcher: ['/', '/index.html', '/player.html', '/about.html', '/watch.html'],
 };
