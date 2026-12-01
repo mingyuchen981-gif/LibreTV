@@ -2,6 +2,12 @@ import { sha256 } from './js/sha256.js'; // 需新建或引入SHA-256实现
 
 // Vercel Middleware to inject environment variables
 export default async function middleware(request) {
+  // 内部请求（由本 middleware 自己 fetch 发起，带 bypass 标记）直接放行，
+  // 否则 fetch(request) 会重新触发本 middleware，造成自我循环、Vercel 报 508。
+  if (request.headers.get('x-libretv-middleware-bypass')) {
+    return; // Let the request pass through unchanged
+  }
+
   // Get the URL from the request
   const url = new URL(request.url);
   
@@ -11,8 +17,10 @@ export default async function middleware(request) {
     return; // Let the request pass through unchanged
   }
 
-  // Fetch the original response
-  const response = await fetch(request);
+  // Fetch the original response（带 bypass 标记，避免再次触发本 middleware）
+  const innerRequest = new Request(request);
+  innerRequest.headers.set('x-libretv-middleware-bypass', '1');
+  const response = await fetch(innerRequest);
   
   // Check if it's an HTML response
   const contentType = response.headers.get('content-type') || '';
