@@ -45,11 +45,18 @@ export default async function middleware(request) {
     `window.__ENV__.PASSWORD = "${passwordHash}"; // SHA-256 hash`
   );
 
-  // 修复Response构造
+  // 只转发安全的响应头：不要原样转发 content-encoding / content-length。
+  // response.text() 已经把 gzip/br 解压成明文，若还按原头声明
+  // content-encoding: gzip（且 content-length 是压缩后的长度），
+  // 浏览器会按 gzip 解码明文而报错（Safari：“无法解码原始数据”）、
+  // 或一直等剩余字节而挂起。去掉这两项，让运行时按新 body 重新算。
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
   return new Response(modifiedHtml, {
     status: response.status,
     statusText: response.statusText,
-    headers: response.headers
+    headers
   });
 }
 
